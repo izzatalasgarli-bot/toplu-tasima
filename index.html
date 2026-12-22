@@ -2,166 +2,119 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>İzmir Toplu Taşıma Asistanı</title>
-  <!-- Leaflet Harita Kütüphanesi -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="style.css" />
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <div class="app-container">
-    <!-- Üst Bilgi Çubuğu -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon">İZ</div>
-        <div>
-          <h1>İzmir Toplu Taşıma Asistanı</h1>
-          <p class="subtitle">WienBot & City Brain ilhamlı akıllı ulaşım rehberi</p>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">İZ</div>
+      <div>
+        <h1>İzmir Toplu Taşıma Asistanı</h1>
+        <p>ESHOT • Metro • İZBAN • Tramvay • Vapur</p>
+      </div>
+    </div>
+    <div class="status-group">
+      <button id="btn-locate" class="btn-loc" title="Konumumu Bul">📍 Konumum</button>
+      <span id="api-badge" class="badge">Yerel Veri</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <nav class="tabs">
+        <button class="tab active" data-tab="chat">🤖 Asistan</button>
+        <button class="tab" data-tab="lines">🚌 Hatlar</button>
+        <button class="tab" data-tab="card">💳 Kart</button>
+      </nav>
+
+      <!-- Asistan Sekmesi -->
+      <div id="tab-chat" class="tab-content active">
+        <div class="route-box">
+          <div class="route-row">
+            <select id="from-select"></select>
+            <span class="arrow">→</span>
+            <select id="to-select"></select>
+          </div>
+          <div class="route-actions">
+            <label class="check">
+              <input type="checkbox" id="accessible-only" />
+              ♿ Sadece erişilebilir
+            </label>
+            <button id="btn-find-route" class="btn-primary">Rota Çiz</button>
+          </div>
+        </div>
+
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <div class="chips">
+          <button class="chip" data-q="Buca'dan Alsancak'a nasıl giderim?">Buca → Alsancak</button>
+          <button class="chip" data-q="Tınaztepe'den Konak'a nasıl giderim?">Tınaztepe → Konak</button>
+          <button class="chip" data-q="Konak'tan Bornova'ya nasıl giderim?">Konak → Bornova</button>
+          <button class="chip" data-q="Havalimanından Konak'a nasıl giderim?">Havalimanı → Konak</button>
+        </div>
+
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" placeholder="Nereden nereye? (Örn: Buca'dan Konak'a)" autocomplete="off" />
+          <button type="submit" class="btn-primary">Gönder</button>
+        </form>
+      </div>
+
+      <!-- Hatlar Sekmesi -->
+      <div id="tab-lines" class="tab-content">
+        <div class="lines-controls">
+          <input id="line-search" type="text" placeholder="Hat no veya isim ara (örn: 171, 878, M1, T2)..." />
+          <div class="filter-pills">
+            <button class="pill active" data-type="ALL">Tümü</button>
+            <button class="pill" data-type="ESHOT">ESHOT</button>
+            <button class="pill" data-type="METRO">Metro</button>
+            <button class="pill" data-type="IZBAN">İZBAN</button>
+            <button class="pill" data-type="TRAMVAY">Tramvay</button>
+            <button class="pill" data-type="VAPUR">Vapur</button>
+          </div>
+        </div>
+        <div id="lines-list" class="lines-list"></div>
+      </div>
+
+      <!-- İzmirim Kart Sekmesi -->
+      <div id="tab-card" class="tab-content">
+        <div class="card-visual">
+          <div class="card-top">
+            <span>İzmirim Kart</span>
+            <span class="pill-90">90 DK Aktarma</span>
+          </div>
+          <div id="card-balance" class="card-balance">125,00 ₺</div>
+          <div id="card-tariff-label" class="card-sub">Öğrenci Tarifesi • Tarayıcıda Kayıtlı</div>
+        </div>
+
+        <div class="card-controls">
+          <label>Tarife Seçimi</label>
+          <select id="tariff-select">
+            <option value="ogrenci">Öğrenci</option>
+            <option value="tam">Tam</option>
+          </select>
+
+          <div class="btn-row">
+            <button id="btn-topup-50" class="btn-secondary">+50 ₺ Yükle</button>
+            <button id="btn-topup-100" class="btn-secondary">+100 ₺ Yükle</button>
+          </div>
+          <button id="btn-ride" class="btn-primary full">Biniş Yap (90 Dk Aktarma Test Et)</button>
+          <div id="transfer-status" class="info-box">Aktarma durumu: İlk biniş bekleniyor.</div>
         </div>
       </div>
-      <div class="topbar-actions">
-        <span id="apiStatusBadge" class="status-badge demo">
-          <span class="dot"></span> Canlı Veri: Simülasyon / Yedek Mod
-        </span>
-        <button id="toggleThemeBtn" class="icon-btn" title="Tema Değiştir">🌙</button>
+    </section>
+
+    <section class="map-wrap">
+      <div class="map-toolbar">
+        <span id="location-info">Harita hazır. Konumunuzu görmek için "Konumum" butonuna basın.</span>
+        <button id="btn-clear-route" class="btn-secondary sm">Temizle</button>
       </div>
-    </header>
+      <div id="map"></div>
+    </section>
+  </main>
 
-    <!-- Ana İçerik Alanı -->
-    <main class="main-layout">
-      <!-- Sol Panel: YZ Sohbet Asistanı & Kontroller -->
-      <aside class="sidebar">
-        <!-- Sekmeler -->
-        <nav class="tabs">
-          <button class="tab-btn active" data-tab="chatTab">🤖 YZ Asistan</button>
-          <button class="tab-btn" data-tab="routesTab">🚌 Hatlar & Duraklar</button>
-          <button class="tab-btn" data-tab="cardTab">💳 İzmirim Kart</button>
-        </nav>
-
-        <!-- Sekme 1: YZ Sohbet Asistanı -->
-        <section id="chatTab" class="tab-content active">
-          <div class="quick-route-box">
-            <label for="fromSelect">Nereden → Nereye (Hızlı Rota)</label>
-            <div class="route-select-row">
-              <select id="fromSelect"></select>
-              <span class="arrow">→</span>
-              <select id="toSelect"></select>
-            </div>
-            <div class="filter-row">
-              <label class="switch-label">
-                <input type="checkbox" id="accessibleOnlyToggle" />
-                <span>♿ Sadece erişilebilir duraklar</span>
-              </label>
-              <button id="planRouteBtn" class="primary-btn small">Rota Bul</button>
-            </div>
-          </div>
-
-          <div id="chatMessages" class="chat-messages">
-            <div class="msg bot">
-              <div class="msg-bubble">
-                Merhaba! Ben <strong>İzmir Toplu Taşıma Asistanı</strong>. 
-                <br /><br />
-                Bana <em>"Buca'dan Alsancak'a nasıl giderim?"</em>, <em>"Konak'tan Bornova'ya en hızlı yol"</em> ya da <em>"Erişilebilir duraklar hangileri?"</em> gibi sorular sorabilirsin.
-              </div>
-              <div class="quick-prompts">
-                <button class="chip" data-query="Buca'dan Alsancak'a nasıl giderim?">Buca → Alsancak</button>
-                <button class="chip" data-query="Konak'tan Bornova'ya nasıl giderim?">Konak → Bornova</button>
-                <button class="chip" data-query="Karşıyaka'dan Şirinyer'e nasıl giderim?">Karşıyaka → Şirinyer</button>
-                <button class="chip" data-query="Havalimanı'ndan Konak'a nasıl giderim?">Havalimanı → Konak</button>
-              </div>
-            </div>
-          </div>
-
-          <form id="chatForm" class="chat-input-area">
-            <input
-              type="text"
-              id="chatInput"
-              placeholder="Örn: Buca'dan Alsancak'a nasıl giderim?"
-              autocomplete="off"
-              required
-            />
-            <button type="submit" class="primary-btn">Gönder</button>
-          </form>
-        </section>
-
-        <!-- Sekme 2: Hatlar & Duraklar -->
-        <section id="routesTab" class="tab-content">
-          <div class="panel-controls">
-            <input type="text" id="stopSearchInput" placeholder="Durak veya hat ara (örn: 171, Konak, M1)..." />
-            <div class="filter-pills">
-              <button class="pill active" data-type="ALL">Tümü</button>
-              <button class="pill" data-type="ESHOT">ESHOT</button>
-              <button class="pill" data-type="METRO">Metro</button>
-              <button class="pill" data-type="IZBAN">İZBAN</button>
-              <button class="pill" data-type="TRAMVAY">Tramvay</button>
-              <button class="pill" data-type="VAPUR">Vapur</button>
-            </div>
-          </div>
-          <div id="linesList" class="lines-list"></div>
-        </section>
-
-        <!-- Sekme 3: İzmirim Kart & 90 Dakika -->
-        <section id="cardTab" class="tab-content">
-          <div class="card-widget">
-            <div class="izmirim-card">
-              <div class="card-header">
-                <span>İzmirim Kart</span>
-                <span class="card-chip">90 DK AKTİF</span>
-              </div>
-              <div class="card-balance" id="cardBalanceDisplay">125,00 ₺</div>
-              <div class="card-footer">
-                <span id="cardTypeLabel">Öğrenci Tarifesi</span>
-                <span>Simülasyon</span>
-              </div>
-            </div>
-
-            <div class="card-actions">
-              <label for="tariffSelect">Tarife Seçimi:</label>
-              <select id="tariffSelect">
-                <option value="ogrenci">Öğrenci</option>
-                <option value="tam">Tam</option>
-              </select>
-
-              <div class="balance-buttons">
-                <button class="secondary-btn" data-topup="50">+50 ₺ Yükle</button>
-                <button class="secondary-btn" data-topup="100">+100 ₺ Yükle</button>
-                <button class="primary-btn" id="simulateRideBtn">Biniş Yap (Ücret Düş)</button>
-              </div>
-              <div id="transferStatusBox" class="transfer-status">
-                Aktarma durumu: İlk biniş bekleniyor.
-              </div>
-            </div>
-          </div>
-        </section>
-      </aside>
-
-      <!-- Sağ Panel: İnteraktif Harita & Canlı Konum Paneli -->
-      <section class="map-section">
-        <div class="map-toolbar">
-          <div class="toolbar-group">
-            <button id="toggleLiveBusBtn" class="tool-btn active">🚌 Canlı Otobüs Konumları (Açık)</button>
-            <button id="tryOpenApiBtn" class="tool-btn">🔄 OpenAPI Dene</button>
-          </div>
-          <div class="legend">
-            <span class="legend-item"><i class="leg-dot eshot"></i> ESHOT</span>
-            <span class="legend-item"><i class="leg-dot metro"></i> Metro</span>
-            <span class="legend-item"><i class="leg-dot izban"></i> İZBAN</span>
-            <span class="legend-item"><i class="leg-dot bus-live"></i> Canlı Araç</span>
-          </div>
-        </div>
-        <div id="map"></div>
-        <div id="liveInfoBar" class="live-info-bar">
-          Seçili rota veya canlı araç bilgisi burada görüntülenir. Haritadaki duraklara ve hareket eden otobüslere tıklayarak detay görebilirsin.
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
